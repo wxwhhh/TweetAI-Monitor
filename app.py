@@ -201,12 +201,12 @@ def start_monitoring():
     
     config = load_config()
     
-    if not all([config["TWITTER_API_KEY"], config["LLM_API_KEY"]]):
+    if not (os.getenv("BLIPBIRD_API_KEY", "").strip() or config.get("TWITTER_API_KEY")) or not config["LLM_API_KEY"]:
         return False, "请先配置API密钥"
     
     try:
         monitor_instance = TwitterAIMonitor(
-            config["TWITTER_API_KEY"],
+            config.get("TWITTER_API_KEY", ""),
             config["LLM_URL"],
             config["LLM_API_KEY"],
             dingtalk_webhook=config.get("DINGTALK_WEBHOOK", ""),
@@ -413,7 +413,9 @@ def save_config_api():
             return jsonify({"success": False, "message": "未接收到配置数据"})
         
         # 验证必要字段
-        required_fields = ['TWITTER_API_KEY', 'LLM_URL', 'LLM_API_KEY']
+        required_fields = ['LLM_URL', 'LLM_API_KEY']
+        if not os.getenv("BLIPBIRD_API_KEY", "").strip():
+            required_fields.append('TWITTER_API_KEY')
         for field in required_fields:
             if not config.get(field):
                 return jsonify({"success": False, "message": f"{field} 不能为空"})

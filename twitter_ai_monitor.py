@@ -26,7 +26,9 @@ class TwitterAIMonitor:
         :param ai_timeout: AI调用超时时间（秒）
         :param ai_max_tokens: AI调用最大token数量
         """
-        self.twitter_api_key = twitter_api_key
+        blipbird_key = os.getenv("BLIPBIRD_API_KEY", "").strip()
+        self.twitter_api_key = blipbird_key or twitter_api_key
+        self.search_base = "https://api.blipbird.com" if blipbird_key else "https://api.twitterapi.io"
         self.llm_client = OpenAI(
             api_key=llm_api_key,
             base_url=llm_url,
@@ -313,36 +315,45 @@ class TwitterAIMonitor:
         else:
             query = f"from:{account} since:{since_str} until:{until_str} include:nativeretweets"
             
-        url = "https://api.twitterapi.io/twitter/tweet/advanced_search"
+        url = self.search_base + "/twitter/tweet/advanced_search"
         params = {"query": query, "queryType": "Latest"}
         headers = {"X-API-Key": self.twitter_api_key}
         
         all_tweets = []
+        seen_cursors = set()
         next_cursor = None
         
         while True:
             if next_cursor:
                 params["cursor"] = next_cursor
             
-            response = requests.get(url, headers=headers, params=params, timeout=30)
+            response = requests.get(url, headers=headers, params=params, timeout=30, allow_redirects=False)
             
             if response.status_code == 200:
                 data = response.json()
-                tweets = data.get("tweets", [])
+                if data.get("error") or data.get("status") in ("error", "failed"):
+                    raise RuntimeError("X 搜索请求被拒绝，请检查密钥和额度")
+                tweets = data.get("tweets")
+                if tweets is None and isinstance(data.get("data"), dict):
+                    tweets = data["data"].get("tweets")
+                if not isinstance(tweets, list):
+                    raise RuntimeError("X 搜索响应缺少推文列表")
                 
                 if tweets:
                     for t in tweets:
                         t['author'] = account  # 添加作者信息
                     all_tweets.extend(tweets)
                 
-                if data.get("has_next_page", False) and data.get("next_cursor", "") != "":
-                    next_cursor = data.get("next_cursor")
-                    continue
-                else:
+                next_cursor = data.get("next_cursor")
+                if not tweets or not data.get("has_next_page"):
                     break
+                if not isinstance(next_cursor, str) or not next_cursor.strip() or next_cursor in seen_cursors:
+                    break
+                seen_cursors.add(next_cursor)
+            elif response.status_code == 410 and self.search_base == "https://api.twitterapi.io":
+                raise RuntimeError("TwitterAPI.io 已停服 (410)，请设置 BLIPBIRD_API_KEY 后重启")
             else:
-                print(f"获取推文出错: {response.status_code} - {response.text}")
-                break
+                raise RuntimeError(f"获取推文出错，HTTP {response.status_code}")
         
         return all_tweets
     
@@ -888,7 +899,7 @@ if __name__ == "__main__":
         config = default_config
     
     # 提取配置参数
-    TWITTER_API_KEY = config["TWITTER_API_KEY"]
+    TWITTER_API_KEY = config.get("TWITTER_API_KEY", "")
     LLM_URL = config["LLM_URL"]
     LLM_API_KEY = config["LLM_API_KEY"]
     TARGET_ACCOUNTS = config["TARGET_ACCOUNTS"]
