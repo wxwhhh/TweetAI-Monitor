@@ -144,13 +144,13 @@
                         </div>
                         <div class="col-12 mb-3">
                             <label for="twitter-api-key" class="form-label">
-                                Twitter API Key <span class="text-danger">*</span>
+                                TwitterAPI.io 旧密钥
                             </label>
                             <input type="password" class="form-control" id="twitter-api-key" name="TWITTER_API_KEY" 
-                                   value="{{ config.TWITTER_API_KEY }}" required
-                                   placeholder="请输入 TwitterAPI.io 的 API Key">
+                                   value="{{ config.TWITTER_API_KEY }}"
+                                   placeholder="已配置 Blipbird 时可留空">
                             <div class="form-text">
-                                从 <a href="https://twitterapi.io" target="_blank">TwitterAPI.io</a> 获取 API Key
+                                TwitterAPI.io 已停服。请在服务端设置 BLIPBIRD_API_KEY 并重启，勿在此填写新密钥。
                             </div>
                         </div>
                         <div class="col-12 mb-3">
@@ -297,7 +297,7 @@
                     <div class="col-md-6">
                         <h6>API Key 获取</h6>
                         <ul>
-                            <li><strong>Twitter API:</strong> 访问 <a href="https://twitterapi.io" target="_blank">TwitterAPI.io</a> 注册并获取API Key</li>
+                            <li><strong>Twitter API:</strong> 在服务端配置 BLIPBIRD_API_KEY并获取API Key</li>
                             <li><strong>大模型API:</strong> 访问 <a href="https://dashscope.aliyuncs.com" target="_blank">阿里云通义千问</a> 获取API Key</li>
                         </ul>
                     </div>

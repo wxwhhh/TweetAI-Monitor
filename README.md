@@ -76,7 +76,7 @@ python3 start.py
 ## 📋 配置说明
 
 ### Twitter API
-- 使用 [TwitterAPI.io](https://twitterapi.io/) 服务
+- TwitterAPI.io 已停服（HTTP 410）。要恢复账号监控，请在启动 Web 服务或独立监控进程前配置环境变量 `BLIPBIRD_API_KEY` 并重启。该密钥用于付费 X 搜索，优先于旧配置，不能填入网页的旧密钥栏。旧密钥只用于原域名。
 - 支持高级搜索和实时监控
 
 ### AI模型
